@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ms" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 Command Center | Penjejak Kerja Interaktif</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0B0F19',
+            carddark: '#131A2A',
+          },
+          boxShadow: {
+            glow: '0 0 25px -5px rgba(99, 102, 241, 0.35)',
+            emeraldGlow: '0 0 20px -5px rgba(16, 185, 129, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Canvas Confetti via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    /* Gaya tersuai untuk animasi halus, glassmorphism & scrollbar */
+    body {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .glass {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .progress-transition {
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ring-transition {
+      transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Animasi kad semasa drag & drop */
+    .kanban-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+      cursor: grab;
+    }
+    .kanban-card:active {
+      cursor: grabbing;
+    }
+    .kanban-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.97) rotate(1deg);
+    }
+
+    .drop-zone.drag-over {
+      border-color: #6366f1 !important;
+      background-color: rgba(99, 102, 241, 0.08) !important;
+    }
+
+    /* Animasi masuk modal/drawer */
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0.4; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .animate-drawer {
+      animation: slideInRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeUp {
+      from { transform: translateY(10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.35s ease-out forwards;
+    }
+
+    /* Scrollbar nipis & kemas */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-obsidian dark:text-slate-100 min-h-screen antialiased selection:bg-indigo-500/30">
+
+  <!-- Latar belakang glow halus (dark mode) -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="absolute -top-40 -left-32 w-96 h-96 bg-indigo-500/15 dark:bg-indigo-600/20 rounded-full blur-3xl"></div>
+    <div class="absolute top-20 right-0 w-96 h-96 bg-emerald-500/10 dark:bg-emerald-500/15 rounded-full blur-3xl"></div>
+    <div class="absolute bottom-0 left-1/3 w-96 h-96 bg-violet-500/10 dark:bg-violet-600/15 rounded-full blur-3xl"></div>
+  </div>
+
+  <!-- Container Utama -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- 1. HEADER: 2027 Command Center & Year Progress -->
+    <header class="glass bg-white/80 dark:bg-carddark/75 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-emerald-400 flex items-center justify-center text-white text-xl shadow-glow shrink-0">
+            🚀
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 via-violet-600 to-emerald-600 dark:from-indigo-400 dark:via-violet-400 dark:to-emerald-400 bg-clip-text text-transparent">
+                2027 Command Center
+              </h1>
+              <span id="liveBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">
+                Ready for 2027
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5" id="currentDateText">
+              Memuatkan tarikh...
+            </p>
+          </div>
+        </div>
+
+        <!-- Butang Tindakan Header -->
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <button
+            onclick="openAddModal()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-semibold shadow-glow transition-all active:scale-95"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Tugasan Baru
+          </button>
+
+          <button
+            onclick="confirmResetModal()"
+            title="Reset semula ke data contoh"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700/80 transition-all"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span class="hidden sm:inline">Reset Data Contoh</span>
+          </button>
+
+          <button
+            id="themeToggle"
+            onclick="toggleTheme()"
+            aria-label="Tukar Mod Gelap/Terang"
+            class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-amber-300 border border-slate-200 dark:border-slate-700/80 transition-all"
+          >
+            <!-- Ikon Matahari (tunjuk dalam dark mode) -->
+            <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+            </svg>
+            <!-- Ikon Bulan (tunjuk dalam light mode) -->
+            <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Progres Tahun 2027 -->
+      <div class="mt-5 pt-4 border-t border-slate-200/70 dark:border-slate-800/80">
+        <div class="flex items-center justify-between text-xs sm:text-sm mb-2 gap-2 flex-wrap">
+          <div class="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
+            <span>⏳ Progres Tahun 2027</span>
+            <span id="yearProgressNote" class="font-normal text-xs text-slate-500 dark:text-slate-400"></span>
+          </div>
+          <span id="yearProgressPct" class="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">0%</span>
+        </div>
+        <div class="w-full h-3 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
+          <div id="yearProgressBar" class="progress-transition h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400" style="width: 0%;"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. RINGKASAN PROJEK (Cards dengan Animated Progress Bar & Ring) -->
+    <section>
+      <div class="flex items-center justify-between mb-3 px-1">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          🎯 Progres Projek Automatik
+        </h2>
+        <span class="text-xs text-slate-500 dark:text-slate-400" id="overallSummary">0 / 0 tugasan selesai</span>
+      </div>
+      <div id="projectCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Dijana oleh JavaScript -->
+      </div>
+    </section>
+
+    <!-- 3. BAR KAWALAN: Filter Projek & Toggle View (Board / List) -->
+    <section class="glass bg-white/80 dark:bg-carddark/75 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <!-- Filter Projek -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0" id="projectFilters">
+        <!-- Dijana oleh JavaScript -->
+      </div>
+
+      <!-- Toggle View -->
+      <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900/80 p-1 rounded-xl border border-slate-200 dark:border-slate-800 self-start sm:self-auto shrink-0">
+        <button
+          id="viewBoardBtn"
+          onclick="setViewMode('board')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125Z" />
+          </svg>
+          Board
+        </button>
+        <button
+          id="viewListBtn"
+          onclick="setViewMode('list')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+          </svg>
+          List
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. PAPARAN UTAMA: KANBAN BOARD VIEW -->
+    <main id="boardView" class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+      <!-- Lajur To-Do -->
+      <div
+        class="drop-zone glass bg-white/60 dark:bg-carddark/50 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-4 min-h-[260px] transition-colors"
+        data-status="To-Do"
+        ondragover="handleDragOver(event)"
+        ondragleave="handleDragLeave(event)"
+        ondrop="handleDrop(event, 'To-Do')"
+      >
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200">To-Do</h3>
+          </div>
+          <span id="count-To-Do" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+        </div>
+        <div id="col-To-Do" class="space-y-3"></div>
+      </div>
+
+      <!-- Lajur In Progress -->
+      <div
+        class="drop-zone glass bg-white/60 dark:bg-carddark/50 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-4 min-h-[260px] transition-colors"
+        data-status="In Progress"
+        ondragover="handleDragOver(event)"
+        ondragleave="handleDragLeave(event)"
+        ondrop="handleDrop(event, 'In Progress')"
+      >
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse"></span>
+            <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200">In Progress</h3>
+          </div>
+          <span id="count-In Progress" class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">0</span>
+        </div>
+        <div id="col-In Progress" class="space-y-3"></div>
+      </div>
+
+      <!-- Lajur COMPLETE -->
+      <div
+        class="drop-zone glass bg-white/60 dark:bg-carddark/50 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-4 min-h-[260px] transition-colors"
+        data-status="COMPLETE"
+        ondragover="handleDragOver(event)"
+        ondragleave="handleDragLeave(event)"
+        ondrop="handleDrop(event, 'COMPLETE')"
+      >
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200">COMPLETE</h3>
+          </div>
+          <span id="count-COMPLETE" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">0</span>
+        </div>
+        <div id="col-COMPLETE" class="space-y-3"></div>
+      </div>
+    </main>
+
+    <!-- 5. PAPARAN ALTERNATIF: LIST VIEW -->
+    <section id="listView" class="hidden glass bg-white/80 dark:bg-carddark/75 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-900/50">
+              <th class="py-3.5 px-4">Tugasan</th>
+              <th class="py-3.5 px-4">Projek</th>
+              <th class="py-3.5 px-4">Tarikh</th>
+              <th class="py-3.5 px-4">Status</th>
+              <th class="py-3.5 px-4 text-right">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody id="listBody" class="divide-y divide-slate-200/70 dark:divide-slate-800/70 text-sm">
+            <!-- Dijana oleh JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-400 dark:text-slate-500 pt-2 pb-6">
+      Semua data disimpan secara automatik dalam pelayar anda (localStorage). Tip: Klik mana-mana kad untuk lihat atau sunting <strong>Notes</strong> penuh.
+    </footer>
+  </div>
+
+  <!-- MODAL: Tambah / Sunting Tugasan -->
+  <div id="taskModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-carddark border border-slate-200 dark:border-slate-700/80 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-fade-up">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <h3 id="modalTitle" class="text-base font-bold">Tambah Tugasan Baru</h3>
+        <button onclick="closeAddModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="taskForm" onsubmit="saveTask(event)" class="p-5 space-y-4">
+        <input type="hidden" id="editTaskId" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nama Tugasan *</label>
+          <input
+            type="text"
+            id="taskTitle"
+            required
+            placeholder="Contoh: Semak isu modul esejahtera..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Projek / Kategori</label>
+            <select
+              id="taskProject"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="SUPERAPP">📱 SUPERAPP</option>
+              <option value="UAT & FAT">🧪 UAT & FAT</option>
+              <option value="Meeting & Pentadbiran">📅 Meeting & Pentadbiran</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Tarikh</label>
+            <input
+              type="date"
+              id="taskDate"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Status</label>
+          <select
+            id="taskStatus"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="To-Do">To-Do</option>
+            <option value="In Progress">In Progress</option>
+            <option value="COMPLETE">COMPLETE</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nota Terperinci (Disimpan dalam Detail Drawer)</label>
+          <textarea
+            id="taskNotes"
+            rows="4"
+            placeholder="Masukkan ID pelajar, senarai kehadiran, atau tindakan susulan di sini..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            onclick="closeAddModal()"
+            class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-semibold shadow-glow transition-all"
+          >
+            Simpan Tugasan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DRAWER: Paparan Butiran & Nota Penuh Tugasan -->
+  <div id="detailDrawerOverlay" class="fixed inset-0 z-50 hidden justify-end bg-slate-950/50 backdrop-blur-sm" onclick="closeDetailDrawer(event)">
+    <aside
+      id="detailDrawer"
+      onclick="event.stopPropagation()"
+      class="animate-drawer w-full max-w-md bg-white dark:bg-carddark border-l border-slate-200 dark:border-slate-800 h-full flex flex-col shadow-2xl"
+    >
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Butiran Tugasan</span>
+        <button onclick="closeDetailDrawer()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="drawerContent" class="flex-1 overflow-y-auto p-6 space-y-5">
+        <!-- Dijana oleh JavaScript -->
+      </div>
+
+      <div id="drawerFooter" class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <!-- Dijana oleh JavaScript -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- MODAL: Pengesahan Reset Data (Ganti confirm()) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-carddark border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-sm p-6 shadow-2xl animate-fade-up">
+      <div class="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center text-xl mb-3">
+        ⚠️
+      </div>
+      <h3 class="text-base font-bold">Reset Data Contoh?</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+        Semua tugasan yang anda tambah atau ubah akan dipadam dan digantikan semula dengan 4 data contoh asal.
+      </p>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Batal
+        </button>
+        <button onclick="resetToSampleData()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold">
+          Ya, Reset Semula
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifikasi Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div id="toastInner" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2">
+      <span id="toastText">Berjaya!</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI PROJEK & DATA CONTOH
+    // =========================================================================
+    const STORAGE_KEY = 'work_tracker_2027_tasks_v1';
+    const THEME_KEY = 'work_tracker_2027_theme_v1';
+
+    const PROJECTS = [
+      {
+        id: 'SUPERAPP',
+        label: '📱 SUPERAPP',
+        emoji: '📱',
+        accent: 'from-indigo-500 to-violet-500',
+        stroke: '#6366f1',
+        badgeBg: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/20'
+      },
+      {
+        id: 'UAT & FAT',
+        label: '🧪 UAT & FAT',
+        emoji: '🧪',
+        accent: 'from-amber-500 to-orange-500',
+        stroke: '#f59e0b',
+        badgeBg: 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/20'
+      },
+      {
+        id: 'Meeting & Pentadbiran',
+        label: '📅 Meeting & Pentadbiran',
+        emoji: '📅',
+        accent: 'from-emerald-500 to-teal-500',
+        stroke: '#10b981',
+        badgeBg: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/20'
+      }
+    ];
+
+    const SAMPLE_TASKS = [
+      {
+        id: 'task-1',
+        title: 'Perbincangan berkaitan modul esejahtera (profiling) app MyUMPSA',
+        project: 'SUPERAPP',
+        date: '2026-12-16',
+        status: 'COMPLETE',
+        notes: '• RK25510 → Semak status mobile yang memaparkan incomplete, sahkan sama ada pelajar dah buat test profiling.\n• AA26139 → Sampel yang complete, cuma memaparkan satu result sahaja.\n• Pertukaran daripada Holland → A.D.AB on profiling.\n• Kemas kini query & UI (spiderweb, details kriteria).'
+      },
+      {
+        id: 'task-2',
+        title: 'Meeting JKKP bil 4/2026',
+        project: 'Meeting & Pentadbiran',
+        date: '2026-12-15',
+        status: 'COMPLETE',
+        notes: 'Senarai kehadiran mesyuarat:\n• En Adi\n• En Rizal\n• En Suhaimi\n• En Amerul\n• En TMH\n• En Oden\n• En Zaki\n• Pn Emmie\n• Pn Wan Azra\n• Cik Aleya\n• Asema'
+      },
+      {
+        id: 'task-3',
+        title: 'Semak UAT Batch 3 & Log Issues',
+        project: 'UAT & FAT',
+        date: '2026-12-29',
+        status: 'In Progress',
+        notes: '• Re-check UAT log and close while doing FAT.\n• Pastikan log issues sheet dimuat naik ke dalam Google Drive UMPSA.\n• Status batch 1, 2 & 4: Done. Fokus batch 3.'
+      },
+      {
+        id: 'task-4',
+        title: 'Testing tuntutan bayaran data 2026',
+        project: 'SUPERAPP',
+        date: '2027-01-04',
+        status: 'To-Do',
+        notes: '• Minta DBA insert data 2026.\n• ID rujukan: 02023 & 0775 (issues logged on 30 Sept 2026).\n• Sahkan aliran student go live & pautan IPS.'
+      }
+    ];
+
+    // State aplikasi
+    let tasks = [];
+    let activeProjectFilter = 'ALL';
+    let viewMode = 'board';
+    let draggedTaskId = null;
+
+    // =========================================================================
+    // 2. INISIALISASI, TEMA & PROGRES TAHUN 2027
+    // =========================================================================
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    }
+
+    function updateYearProgress() {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('ms-MY', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+      document.getElementById('currentDateText').textContent = dateStr;
+
+      const start2027 = new Date('2027-01-01T00:00:00');
+      const end2027 = new Date('2028-01-01T00:00:00');
+
+      const barEl = document.getElementById('yearProgressBar');
+      const pctEl = document.getElementById('yearProgressPct');
+      const noteEl = document.getElementById('yearProgressNote');
+      const badgeEl = document.getElementById('liveBadge');
+
+      if (now < start2027) {
+        const diffDays = Math.ceil((start2027 - now) / (1000 * 60 * 60 * 24));
+        barEl.style.width = '0%';
+        pctEl.textContent = '0%';
+        noteEl.textContent = `• Bermula dalam ${diffDays} hari lagi!`;
+        badgeEl.textContent = `H-${diffDays} ke 2027`;
+      } else if (now >= end2027) {
+        barEl.style.width = '100%';
+        pctEl.textContent = '100%';
+        noteEl.textContent = '• Tahun 2027 telah selesai!';
+        badgeEl.textContent = '2027 Selesai';
+      } else {
+        const elapsed = now - start2027;
+        const total = end2027 - start2027;
+        const pct = Math.min(100, Math.max(0, (elapsed / total) * 100));
+        barEl.style.width = `${pct.toFixed(1)}%`;
+        pctEl.textContent = `${pct.toFixed(1)}%`;
+        noteEl.textContent = '• Sedang berjalan';
+        badgeEl.textContent = 'Live 2027';
+      }
+    }
+
+    // =========================================================================
+    // 3. LOCALSTORAGE & FUNGSI BANTUAN
+    // =========================================================================
+    function loadTasks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            tasks = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal membaca localStorage:', e);
+      }
+      tasks = [...SAMPLE_TASKS];
+      saveTasks();
+    }
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch (e) {
+        console.warn('Gagal menyimpan ke localStorage:', e);
+      }
+    }
+
+    function getProjectMeta(projectId) {
+      return PROJECTS.find(p => p.id === projectId) || PROJECTS[0];
+    }
+
+    function getMotivationalBadge(pct, total) {
+      if (total === 0) return '📝 Belum ada tugasan';
+      if (pct === 100) return '🎉 Siap Semua!';
+      if (pct >= 70) return '🔥 Sikit lagi!';
+      if (pct >= 40) return '⚡ Separuh jalan!';
+      if (pct > 0) return '🚀 Momentum bagus!';
+      return '🚀 Jom mula!';
+    }
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return 'Tiada tarikh';
+      try {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+      } catch {
+        return dateStr;
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text || '';
+      return div.innerHTML;
+    }
+
+    function fireConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 95,
+          spread: 75,
+          origin: { y: 0.65 },
+          colors: ['#6366f1', '#8b5cf6', '#10b981', '#34d399', '#fbbf24']
+        });
+      }
+    }
+
+    let toastTimeout;
+    function showToast(msg, isSuccess = true) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      inner.className = `px-4 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2 ${
+        isSuccess ? 'bg-gradient-to-r from-emerald-500 to-teal-500' : 'bg-slate-800 dark:bg-slate-700'
+      }`;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 4. RENDER UI: KAD PROJEK, FILTER, BOARD & LIST
+    // =========================================================================
+    function renderAll() {
+      renderProjectCards();
+      renderProjectFilters();
+      updateViewToggleUI();
+      renderTasks();
+    }
+
+    function renderProjectCards() {
+      const container = document.getElementById('projectCards');
+      const totalAll = tasks.length;
+      const doneAll = tasks.filter(t => t.status === 'COMPLETE').length;
+      document.getElementById('overallSummary').textContent = `${doneAll} / ${totalAll} tugasan selesai`;
+
+      const radius = 24;
+      const circumference = 2 * Math.PI * radius;
+
+      container.innerHTML = PROJECTS.map(proj => {
+        const linked = tasks.filter(t => t.project === proj.id);
+        const total = linked.length;
+        const done = linked.filter(t => t.status === 'COMPLETE').length;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        const dashOffset = circumference - (pct / 100) * circumference;
+        const badge = getMotivationalBadge(pct, total);
+
+        return `
+          <button
+            onclick="setProjectFilter('${proj.id}')"
+            class="text-left group glass bg-white/80 dark:bg-carddark/75 border ${
+              activeProjectFilter === proj.id
+                ? 'border-indigo-500 ring-2 ring-indigo-500/20'
+                : 'border-slate-200/80 dark:border-slate-800/80 hover:border-indigo-400/60'
+            } rounded-2xl p-5 transition-all hover:-translate-y-0.5 shadow-sm"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="space-y-1">
+                <h3 class="font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100">${proj.label}</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">${done} daripada ${total} siap</p>
+                <span class="inline-block mt-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300">
+                  ${badge}
+                </span>
+              </div>
+
+              <!-- Ring Progress SVG -->
+              <div class="relative w-14 h-14 shrink-0">
+                <svg class="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
+                  <circle cx="30" cy="30" r="${radius}" fill="none" stroke="currentColor" stroke-width="5.5" class="text-slate-200 dark:text-slate-800" />
+                  <circle
+                    cx="30" cy="30" r="${radius}" fill="none"
+                    stroke="${proj.stroke}" stroke-width="5.5" stroke-linecap="round"
+                    stroke-dasharray="${circumference}"
+                    stroke-dashoffset="${dashOffset}"
+                    class="ring-transition"
+                  />
+                </svg>
+                <span class="absolute inset-0 flex items-center justify-center text-xs font-extrabold tabular-nums">
+                  ${pct}%
+                </span>
+              </div>
+            </div>
+
+            <!-- Bar Progress Lurus -->
+            <div class="mt-4 w-full h-2 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="progress-transition h-full rounded-full bg-gradient-to-r ${proj.accent}" style="width: ${pct}%;"></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderProjectFilters() {
+      const container = document.getElementById('projectFilters');
+      const items = [{ id: 'ALL', label: 'Semua Projek' }, ...PROJECTS];
+
+      container.innerHTML = items.map(item => {
+        const active = activeProjectFilter === item.id;
+        return `
+          <button
+            onclick="setProjectFilter('${item.id}')"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+              active
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+            }"
+          >
+            ${item.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setProjectFilter(projectId) {
+      activeProjectFilter = (activeProjectFilter === projectId && projectId !== 'ALL') ? 'ALL' : projectId;
+      renderAll();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      updateViewToggleUI();
+      renderTasks();
+    }
+
+    function updateViewToggleUI() {
+      const boardBtn = document.getElementById('viewBoardBtn');
+      const listBtn = document.getElementById('viewListBtn');
+      const boardView = document.getElementById('boardView');
+      const listView = document.getElementById('listView');
+
+      if (viewMode === 'board') {
+        boardBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm';
+        listBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+        boardView.classList.remove('hidden');
+        listView.classList.add('hidden');
+      } else {
+        listBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm';
+        boardBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+        boardView.classList.add('hidden');
+        listView.classList.remove('hidden');
+      }
+    }
+
+    function renderTasks() {
+      const filtered = activeProjectFilter === 'ALL'
+        ? tasks
+        : tasks.filter(t => t.project === activeProjectFilter);
+
+      // Render Board View
+      const statuses = ['To-Do', 'In Progress', 'COMPLETE'];
+      statuses.forEach(status => {
+        const col = document.getElementById(`col-${status}`);
+        const countEl = document.getElementById(`count-${status}`);
+        const items = filtered.filter(t => t.status === status);
+        countEl.textContent = items.length;
+
+        if (items.length === 0) {
+          col.innerHTML = `
+            <div class="text-center py-8 px-3 text-xs text-slate-400 dark:text-slate-500 border border-dashed border-slate-200/70 dark:border-slate-800/70 rounded-xl">
+              Seret tugasan ke sini
+            </div>
+          `;
+          return;
+        }
+
+        col.innerHTML = items.map(task => {
+          const meta = getProjectMeta(task.project);
+          const isDone = task.status === 'COMPLETE';
+          const hasNotes = task.notes && task.notes.trim().length > 0;
+
+          return `
+            <article
+              draggable="true"
+              ondragstart="handleDragStart(event, '${task.id}')"
+              ondragend="handleDragEnd(event)"
+              onclick="openDetailDrawer('${task.id}')"
+              class="kanban-card bg-white dark:bg-slate-900/90 border ${
+                isDone
+                  ? 'border-emerald-500/30 dark:border-emerald-500/30'
+                  : 'border-slate-200/90 dark:border-slate-800 hover:border-indigo-400/70'
+              } rounded-xl p-4 shadow-sm hover:shadow-md"
+            >
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.badgeBg}">
+                  ${meta.emoji} ${escapeHtml(task.project)}
+                </span>
+                <span class="text-[11px] text-slate-400 dark:text-slate-500 shrink-0">
+                  ${formatDisplayDate(task.date)}
+                </span>
+              </div>
+
+              <h4 class="text-sm font-semibold leading-snug ${
+                isDone ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-100'
+              }">
+                ${escapeHtml(task.title)}
+              </h4>
+
+              <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80" onclick="event.stopPropagation()">
+                <div class="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500">
+                  ${hasNotes ? '<span class="inline-flex items-center gap-1 text-indigo-500 dark:text-indigo-400 font-medium">📝 Nota</span>' : '<span>Tiada nota</span>'}
+                </div>
+
+                <div class="flex items-center gap-1">
+                  ${status !== 'To-Do' ? `
+                    <button
+                      onclick="updateTaskStatus('${task.id}', 'To-Do')"
+                      title="Pindah ke To-Do"
+                      class="p-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors"
+                    >
+                      To-Do
+                    </button>
+                  ` : ''}
+                  ${status !== 'In Progress' ? `
+                    <button
+                      onclick="updateTaskStatus('${task.id}', 'In Progress')"
+                      title="Pindah ke In Progress"
+                      class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 transition-colors"
+                    >
+                      Proses
+                    </button>
+                  ` : ''}
+                  ${status !== 'COMPLETE' ? `
+                    <button
+                      onclick="updateTaskStatus('${task.id}', 'COMPLETE')"
+                      title="Tandakan Selesai!"
+                      class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500 hover:text-white text-emerald-600 dark:text-emerald-300 transition-colors"
+                    >
+                      ✓ Siap
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      });
+
+      // Render List View
+      const listBody = document.getElementById('listBody');
+      if (filtered.length === 0) {
+        listBody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-10 text-center text-sm text-slate-400">
+              Tiada tugasan untuk penapis ini.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      listBody.innerHTML = filtered.map(task => {
+        const meta = getProjectMeta(task.project);
+        const isDone = task.status === 'COMPLETE';
+        const statusStyle = isDone
+          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+          : task.status === 'In Progress'
+          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300'
+          : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+
+        return `
+          <tr onclick="openDetailDrawer('${task.id}')" class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer transition-colors">
+            <td class="py-3.5 px-4 font-semibold ${isDone ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">
+              ${escapeHtml(task.title)}
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${meta.badgeBg} whitespace-nowrap">
+                ${meta.emoji} ${escapeHtml(task.project)}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+              ${formatDisplayDate(task.date)}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${statusStyle}">
+                ${task.status}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+              ${!isDone ? `
+                <button
+                  onclick="updateTaskStatus('${task.id}', 'COMPLETE')"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500 hover:text-white text-emerald-600 dark:text-emerald-300 transition-colors"
+                >
+                  ✓ Tandakan Siap
+                </button>
+              ` : `
+                <button
+                  onclick="updateTaskStatus('${task.id}', 'In Progress')"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                >
+                  Buka Semula
+                </button>
+              `}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. DRAG & DROP
+    // =========================================================================
+    function handleDragStart(event, taskId) {
+      draggedTaskId = taskId;
+      event.dataTransfer.setData('text/plain', taskId);
+      setTimeout(() => event.target.classList.add('dragging'), 0);
+    }
+
+    function handleDragEnd(event) {
+      event.target.classList.remove('dragging');
+      document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('drag-over'));
+    }
+
+    function handleDragOver(event) {
+      event.preventDefault();
+      event.currentTarget.classList.add('drag-over');
+    }
+
+    function handleDragLeave(event) {
+      event.currentTarget.classList.remove('drag-over');
+    }
+
+    function handleDrop(event, newStatus) {
+      event.preventDefault();
+      event.currentTarget.classList.remove('drag-over');
+      const taskId = event.dataTransfer.getData('text/plain') || draggedTaskId;
+      if (taskId) {
+        updateTaskStatus(taskId, newStatus);
+      }
+      draggedTaskId = null;
+    }
+
+    // =========================================================================
+    // 6. CRUD TUGASAN & MODAL / DRAWER
+    // =========================================================================
+    function updateTaskStatus(taskId, newStatus) {
+      const idx = tasks.findIndex(t => t.id === taskId);
+      if (idx === -1) return;
+      const oldStatus = tasks[idx].status;
+      if (oldStatus === newStatus) return;
+
+      tasks[idx].status = newStatus;
+      saveTasks();
+      renderAll();
+
+      if (newStatus === 'COMPLETE') {
+        fireConfetti();
+        showToast('🎉 Mantap! Tugasan selesai!');
+      } else {
+        showToast(`Status dikemas kini ke "${newStatus}"`, false);
+      }
+
+      // Jika drawer sedang terbuka untuk tugasan ini, kemas kini kandungannya
+      const overlay = document.getElementById('detailDrawerOverlay');
+      if (!overlay.classList.contains('hidden')) {
+        openDetailDrawer(taskId);
+      }
+    }
+
+    function openAddModal(editTask = null) {
+      const modal = document.getElementById('taskModal');
+      const title = document.getElementById('modalTitle');
+      const form = document.getElementById('taskForm');
+      form.reset();
+
+      if (editTask) {
+        title.textContent = 'Sunting Tugasan';
+        document.getElementById('editTaskId').value = editTask.id;
+        document.getElementById('taskTitle').value = editTask.title;
+        document.getElementById('taskProject').value = editTask.project;
+        document.getElementById('taskDate').value = editTask.date || '';
+        document.getElementById('taskStatus').value = editTask.status;
+        document.getElementById('taskNotes').value = editTask.notes || '';
+      } else {
+        title.textContent = 'Tambah Tugasan Baru';
+        document.getElementById('editTaskId').value = '';
+        document.getElementById('taskDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('taskStatus').value = 'To-Do';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('taskTitle').focus();
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('taskModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveTask(event) {
+      event.preventDefault();
+      const id = document.getElementById('editTaskId').value;
+      const title = document.getElementById('taskTitle').value.trim();
+      const project = document.getElementById('taskProject').value;
+      const date = document.getElementById('taskDate').value;
+      const status = document.getElementById('taskStatus').value;
+      const notes = document.getElementById('taskNotes').value.trim();
+
+      if (!title) return;
+
+      let triggeredComplete = false;
+
+      if (id) {
+        const idx = tasks.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          triggeredComplete = tasks[idx].status !== 'COMPLETE' && status === 'COMPLETE';
+          tasks[idx] = { ...tasks[idx], title, project, date, status, notes };
+        }
+        showToast('Tugasan berjaya dikemas kini!', false);
+      } else {
+        const newTask = {
+          id: 'task-' + Date.now(),
+          title,
+          project,
+          date,
+          status,
+          notes
+        };
+        tasks.unshift(newTask);
+        triggeredComplete = status === 'COMPLETE';
+        showToast('Tugasan baru ditambah!', false);
+      }
+
+      saveTasks();
+      closeAddModal();
+      renderAll();
+
+      if (triggeredComplete) {
+        fireConfetti();
+        showToast('🎉 Mantap! Tugasan terus siap!');
+      }
+    }
+
+    function openDetailDrawer(taskId) {
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const meta = getProjectMeta(task.project);
+      const isDone = task.status === 'COMPLETE';
+
+      const content = document.getElementById('drawerContent');
+      content.innerHTML = `
+        <div class="space-y-3">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${meta.badgeBg}">
+            ${meta.emoji} ${escapeHtml(task.project)}
+          </span>
+          <h2 class="text-lg font-extrabold leading-snug ${isDone ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}">
+            ${escapeHtml(task.title)}
+          </h2>
+          <div class="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+            <span>📅 ${formatDisplayDate(task.date)}</span>
+            <span class="font-semibold ${isDone ? 'text-emerald-500' : 'text-indigo-500'}">● ${task.status}</span>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Tukar Status Pantas</h4>
+          <div class="grid grid-cols-3 gap-2">
+            ${['To-Do', 'In Progress', 'COMPLETE'].map(st => `
+              <button
+                onclick="updateTaskStatus('${task.id}', '${st}')"
+                class="py-2 rounded-xl text-xs font-semibold border transition-all ${
+                  task.status === st
+                    ? (st === 'COMPLETE' ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-indigo-600 text-white border-indigo-600')
+                    : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400'
+                }"
+              >
+                ${st}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">📝 Nota Terperinci</h4>
+          <div class="bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed">
+            ${task.notes ? escapeHtml(task.notes) : '<span class="italic text-slate-400">Tiada nota lagi. Klik Sunting untuk tambah nota.</span>'}
+          </div>
+        </div>
+      `;
+
+      const footer = document.getElementById('drawerFooter');
+      footer.innerHTML = `
+        <button
+          onclick="deleteTask('${task.id}')"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors"
+        >
+          Padam
+        </button>
+        <button
+          onclick="editFromDrawer('${task.id}')"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
+        >
+          Sunting Tugasan
+        </button>
+      `;
+
+      const overlay = document.getElementById('detailDrawerOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeDetailDrawer() {
+      const overlay = document.getElementById('detailDrawerOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function editFromDrawer(taskId) {
+      const task = tasks.find(t => t.id === taskId);
+      closeDetailDrawer();
+      if (task) openAddModal(task);
+    }
+
+    function deleteTask(taskId) {
+      tasks = tasks.filter(t => t.id !== taskId);
+      saveTasks();
+      closeDetailDrawer();
+      renderAll();
+      showToast('Tugasan telah dipadam.', false);
+    }
+
+    // Modal Reset
+    function confirmResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function resetToSampleData() {
+      tasks = JSON.parse(JSON.stringify(SAMPLE_TASKS));
+      saveTasks();
+      activeProjectFilter = 'ALL';
+      closeResetModal();
+      renderAll();
+      showToast('Data contoh berjaya dimuat semula!', false);
+    }
+
+    // Mula aplikasi bila halaman siap dimuatkan
+    window.onload = () => {
+      initTheme();
+      updateYearProgress();
+      loadTasks();
+      renderAll();
+    };
+  </script>
+</body>
+</html>
