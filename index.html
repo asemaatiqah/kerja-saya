@@ -130,7 +130,7 @@
           <div>
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 via-violet-600 to-emerald-600 dark:from-indigo-400 dark:via-violet-400 dark:to-emerald-400 bg-clip-text text-transparent">
-                2027 Asema's Dashboard
+                Asema's Dashboard
               </h1>
               <span id="liveBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">
                 Ready for 2027
@@ -257,7 +257,7 @@
     <section>
       <div class="flex items-center justify-between flex-wrap gap-2 mb-3 px-1">
         <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          🎯 Progres Projek Automatik
+          🎯 Progres Projek 
         </h2>
         <div class="flex items-center gap-3">
           <span class="text-xs text-slate-500 dark:text-slate-400" id="overallSummary">0 / 0 tugasan selesai</span>
@@ -308,6 +308,11 @@
         </button>
       </div>
     </section>
+
+    <!-- Penapis subkategori (muncul bila projek yang dipilih ada subkategori) -->
+    <div id="subFilters" class="hidden flex-wrap items-center gap-2 px-1">
+      <!-- Dijana oleh JavaScript -->
+    </div>
 
     <!-- 4. PAPARAN UTAMA: KANBAN BOARD VIEW -->
     <main id="boardView" class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
@@ -423,10 +428,15 @@
         </div>
 
         <div>
-          <label for="taskProject" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Projek / Kategori</label>
-          <select id="taskProject" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-sm dark:[color-scheme:dark] focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label for="taskProject" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Projek</label>
+          <select id="taskProject" onchange="renderSubOptions()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-sm dark:[color-scheme:dark] focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <!-- Dijana oleh JavaScript -->
           </select>
+        </div>
+
+        <div id="taskSubWrap" class="hidden">
+          <label for="taskSub" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Subkategori <span class="font-normal text-slate-500 dark:text-slate-400">(pilihan)</span></label>
+          <select id="taskSub" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
         </div>
 
         <div>
@@ -517,7 +527,7 @@
   <div id="projectModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
     <div class="bg-white dark:bg-carddark border border-slate-200 dark:border-slate-700/80 rounded-2xl w-full max-w-md max-h-full overflow-y-auto shadow-2xl animate-fade-up">
       <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-        <h3 class="text-base font-bold">Tambah Projek</h3>
+        <h3 id="projectModalTitle" class="text-base font-bold">Tambah Projek</h3>
         <button onclick="closeProjectModal()" aria-label="Tutup" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -544,6 +554,12 @@
         <div>
           <span class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Warna</span>
           <div id="projectColors" class="flex flex-wrap gap-2.5"></div>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Subkategori <span class="font-normal text-slate-500 dark:text-slate-400">(pilihan)</span></span>
+          <div id="subRows" class="space-y-2"></div>
+          <button type="button" onclick="addSubRow()" class="mt-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">+ Tambah subkategori</button>
+          <p id="subNote" class="hidden mt-2 text-xs text-amber-700 dark:text-amber-300"></p>
         </div>
         <div class="flex items-center justify-end gap-2.5 pt-2">
           <button type="button" onclick="closeProjectModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Batal</button>
@@ -682,32 +698,22 @@
     const HIDDEN_PROJECTS_KEY = 'work_tracker_2027_hidden_projects_v1';
     const PROJECTS_KEY = 'work_tracker_2027_projects_v1';
 
-    // Projek asal (tetap). Projek yang ditambah pengguna disimpan dalam localStorage.
+    const PROJECT_LIST_KEY = 'work_tracker_2027_project_list_v2';
+
+    // Projek permulaan. Senarai sebenar (boleh disunting) disimpan dalam localStorage.
     const DEFAULT_PROJECTS = [
       {
-        id: 'SUPERAPP',
-        label: '📱 SUPERAPP',
-        emoji: '📱',
-        accent: 'from-indigo-500 to-violet-500',
-        stroke: '#6366f1',
-        badgeBg: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/20'
+        id: 'SUPERAPP', emoji: '📱', color: 'indigo',
+        subs: [
+          'Pengurusan',
+          'Teknikal Modul Pelajar',
+          'Teknikal Flutter',
+          'Events / Web Calendar (Git)',
+          'Laporan Analitik Aplikasi MyUMPSA'
+        ]
       },
-      {
-        id: 'UAT & FAT',
-        label: '🧪 UAT & FAT',
-        emoji: '🧪',
-        accent: 'from-amber-500 to-orange-500',
-        stroke: '#f59e0b',
-        badgeBg: 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/20'
-      },
-      {
-        id: 'Meeting & Pentadbiran',
-        label: '📅 Meeting & Pentadbiran',
-        emoji: '📅',
-        accent: 'from-emerald-500 to-teal-500',
-        stroke: '#10b981',
-        badgeBg: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/20'
-      }
+      { id: 'UAT & FAT', emoji: '🧪', color: 'amber', subs: [] },
+      { id: 'Meeting & Pentadbiran', emoji: '📅', color: 'emerald', subs: [] }
     ];
 
     // Penetapan masa bekerja tahunan (jadual 4.0). Ubah sasaran di sini jika perlu.
@@ -719,6 +725,9 @@
     const ANNUAL_HOURS = WORK_CATEGORIES.reduce((sum, c) => sum + c.target, 0); // 1760 jam = 1 FTE
 
     const PROJECT_COLORS = {
+      indigo: { name: 'Indigo', accent: 'from-indigo-500 to-violet-500', stroke: '#6366f1', badgeBg: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/20' },
+      amber: { name: 'Jingga', accent: 'from-amber-500 to-orange-500', stroke: '#f59e0b', badgeBg: 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/20' },
+      emerald: { name: 'Hijau', accent: 'from-emerald-500 to-teal-500', stroke: '#10b981', badgeBg: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/20' },
       sky: { name: 'Biru', accent: 'from-sky-500 to-blue-500', stroke: '#0ea5e9', badgeBg: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/20' },
       rose: { name: 'Merah', accent: 'from-rose-500 to-pink-500', stroke: '#f43f5e', badgeBg: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/20' },
       fuchsia: { name: 'Merah jambu', accent: 'from-fuchsia-500 to-purple-500', stroke: '#d946ef', badgeBg: 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300 border-fuchsia-500/20' },
@@ -726,7 +735,7 @@
       cyan: { name: 'Firus', accent: 'from-cyan-500 to-teal-500', stroke: '#06b6d4', badgeBg: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/20' },
       yellow: { name: 'Kuning', accent: 'from-yellow-400 to-amber-500', stroke: '#eab308', badgeBg: 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 border-yellow-500/20' }
     };
-    const PROJECT_EMOJIS = ['📁', '💻', '📊', '📝', '🎓', '🛠️', '🔐', '📣', '💰', '🌐', '🤝', '⭐'];
+    const PROJECT_EMOJIS = ['📁', '📱', '🧪', '📅', '💻', '📊', '📝', '🎓', '🛠️', '🔐', '📣', '💰', '🌐', '🤝', '⭐'];
 
     const SAMPLE_TASKS = [
       {
@@ -765,10 +774,12 @@
 
     // State aplikasi
     let tasks = [];
-    let customProjects = []; // { id, emoji, color }
-    let hiddenDefaults = []; // id projek asal yang telah dipadam
+    let projectList = []; // { id, emoji, color, subs: [] }
+    let editingProjectId = null;
+    let subDraft = []; // { orig, name } semasa borang projek dibuka
+    let activeSubFilter = null; // null = semua, '' = tiada subkategori
     let projectToDelete = null;
-    let PROJECTS = [...DEFAULT_PROJECTS];
+    let PROJECTS = [];
     let newProjectEmoji = PROJECT_EMOJIS[0];
     let newProjectColor = 'sky';
     let activeProjectFilter = 'ALL';
@@ -859,43 +870,67 @@
     }
 
     function rebuildProjects() {
-      PROJECTS = [
-        ...DEFAULT_PROJECTS.filter(p => !hiddenDefaults.includes(p.id)),
-        ...customProjects.map(p => ({
-          id: p.id,
-          label: `${p.emoji} ${p.id}`,
-          emoji: p.emoji,
-          ...(PROJECT_COLORS[p.color] || PROJECT_COLORS.sky)
-        }))
-      ];
+      PROJECTS = projectList.map(p => ({
+        ...(PROJECT_COLORS[p.color] || PROJECT_COLORS.sky),
+        ...p,
+        label: `${p.emoji} ${p.id}`
+      }));
+    }
+
+    function cloneDefaultProjects() {
+      return JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+    }
+
+    function readStoredArray(key) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || 'null');
+        return Array.isArray(parsed) ? parsed : null;
+      } catch (e) {
+        console.warn('Gagal membaca localStorage:', e);
+        return null;
+      }
     }
 
     function loadProjects() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]');
-        if (Array.isArray(parsed)) {
-          customProjects = parsed.filter(p => p && typeof p.id === 'string' && p.id && typeof p.emoji === 'string');
-        }
-      } catch (e) {
-        console.warn('Gagal membaca senarai projek:', e);
+      const valid = p => p && typeof p.id === 'string' && p.id && typeof p.emoji === 'string';
+      const stored = (readStoredArray(PROJECT_LIST_KEY) || []).filter(valid);
+      if (stored.length) {
+        projectList = stored;
+      } else {
+        // Pindahkan data daripada versi terdahulu (projek asal + projek tambahan)
+        const hidden = readStoredArray(HIDDEN_PROJECTS_KEY) || [];
+        projectList = [
+          ...cloneDefaultProjects().filter(p => !hidden.includes(p.id)),
+          ...(readStoredArray(PROJECTS_KEY) || []).filter(valid)
+        ];
+        if (!projectList.length) projectList = cloneDefaultProjects();
       }
-      try {
-        const hidden = JSON.parse(localStorage.getItem(HIDDEN_PROJECTS_KEY) || '[]');
-        if (Array.isArray(hidden)) hiddenDefaults = hidden;
-      } catch (e) {
-        console.warn('Gagal membaca projek yang dipadam:', e);
-      }
-      rebuildProjects();
+      projectList.forEach(p => { p.subs = Array.isArray(p.subs) ? p.subs.filter(x => typeof x === 'string' && x) : []; });
+      saveProjects();
     }
 
     function saveProjects() {
       try {
-        localStorage.setItem(PROJECTS_KEY, JSON.stringify(customProjects));
-        localStorage.setItem(HIDDEN_PROJECTS_KEY, JSON.stringify(hiddenDefaults));
+        localStorage.setItem(PROJECT_LIST_KEY, JSON.stringify(projectList));
       } catch (e) {
         console.warn('Gagal menyimpan senarai projek:', e);
       }
       rebuildProjects();
+    }
+
+    function getSubs(projectId) {
+      const p = projectList.find(x => x.id === projectId);
+      return p ? p.subs : [];
+    }
+
+    // Subkategori sah sahaja (masih wujud dalam projek tugasan itu)
+    function getSub(task) {
+      return getSubs(task.project).includes(task.subcategory) ? task.subcategory : '';
+    }
+
+    function nextProjectColor() {
+      const keys = Object.keys(PROJECT_COLORS);
+      return keys.find(k => !projectList.some(p => p.color === k)) || keys[projectList.length % keys.length];
     }
 
     function getProjectMeta(projectId) {
@@ -1019,6 +1054,7 @@
       renderManhours();
       renderProjectCards();
       renderProjectFilters();
+      renderSubFilters();
       renderProjectOptions();
       updateViewToggleUI();
       renderTasks();
@@ -1103,6 +1139,15 @@
       }).join('');
     }
 
+    function renderSubOptions(selected = '') {
+      const subs = getSubs(document.getElementById('taskProject').value);
+      document.getElementById('taskSubWrap').classList.toggle('hidden', subs.length === 0);
+      const select = document.getElementById('taskSub');
+      select.innerHTML = '<option value="">Tiada</option>' + subs.map((x, i) =>
+        `<option value="${escapeAttr(x)}">${i + 1}. ${escapeHtml(x)}</option>`).join('');
+      select.value = subs.includes(selected) ? selected : '';
+    }
+
     function updateDateFields() {
       const start = document.getElementById('taskDate').value;
       const endEl = document.getElementById('taskEndDate');
@@ -1148,10 +1193,22 @@
             onclick="openDeleteProjectModal(this.dataset.project)"
             title="Padam projek"
             aria-label="Padam projek ${escapeAttr(proj.id)}"
-            class="absolute top-2 right-2 z-10 p-2 rounded-lg text-slate-400 dark:text-slate-500 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+            class="absolute top-10 right-2 z-10 p-2 rounded-lg text-slate-400 dark:text-slate-500 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            data-project="${escapeAttr(proj.id)}"
+            onclick="openProjectModal(this.dataset.project)"
+            title="Edit projek"
+            aria-label="Edit projek ${escapeAttr(proj.id)}"
+            class="absolute top-2 right-2 z-10 p-2 rounded-lg text-slate-400 dark:text-slate-500 hover:text-indigo-500 dark:hover:text-indigo-400 hover:bg-indigo-500/10 transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m4 20 1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1ZM14.5 6.5l3 3" />
             </svg>
           </button>
           <button
@@ -1232,12 +1289,50 @@
     }
 
     function getFilteredTasks() {
-      return activeProjectFilter === 'ALL'
-        ? tasks
-        : tasks.filter(t => t.project === activeProjectFilter);
+      if (activeProjectFilter === 'ALL') return tasks;
+      return tasks.filter(t => t.project === activeProjectFilter && (activeSubFilter === null || getSub(t) === activeSubFilter));
+    }
+
+    function renderSubFilters() {
+      const el = document.getElementById('subFilters');
+      const subs = activeProjectFilter === 'ALL' ? [] : getSubs(activeProjectFilter);
+      const linked = tasks.filter(t => t.project === activeProjectFilter);
+      const hasNone = linked.some(t => !getSub(t));
+      if (!subs.length || (activeSubFilter && !subs.includes(activeSubFilter)) || (activeSubFilter === '' && !hasNone)) activeSubFilter = null;
+      el.classList.toggle('hidden', subs.length === 0);
+      el.classList.toggle('flex', subs.length > 0);
+      if (!subs.length) return;
+
+      const chip = (value, label) => {
+        const items = value === null ? linked : linked.filter(t => getSub(t) === value);
+        const done = items.filter(t => t.status === 'COMPLETE').length;
+        const active = activeSubFilter === value;
+        return `
+          <button
+            data-sub="${value === null ? '*' : escapeAttr(value)}"
+            onclick="setSubFilter(this.dataset.sub)"
+            aria-pressed="${active}"
+            class="px-3 py-1.5 rounded-xl text-xs font-medium text-left border transition-all ${
+              active
+                ? 'border-indigo-500 bg-indigo-500/15 text-indigo-700 dark:text-indigo-200'
+                : 'border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:border-indigo-400'
+            }"
+          >${escapeHtml(label)} <span class="tabular-nums text-slate-500 dark:text-slate-400">${done}/${items.length}</span></button>
+        `;
+      };
+      el.innerHTML = chip(null, 'Semua subkategori')
+        + subs.map((x, i) => chip(x, `${i + 1}. ${x}`)).join('')
+        + (hasNone ? chip('', 'Tiada subkategori') : '');
+    }
+
+    function setSubFilter(value) {
+      activeSubFilter = value === '*' ? null : value;
+      renderSubFilters();
+      renderTasks();
     }
 
     function setProjectFilter(projectId) {
+      activeSubFilter = null;
       activeProjectFilter = (activeProjectFilter === projectId && projectId !== 'ALL') ? 'ALL' : projectId;
       renderAll();
     }
@@ -1319,7 +1414,8 @@
                 ${escapeHtml(task.title)}
               </h4>
 
-              <p class="mt-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">${describeManhour(task)}</p>
+              ${getSub(task) ? `<p class="mt-2 text-[11px] font-medium text-slate-600 dark:text-slate-300">📂 ${escapeHtml(getSub(task))}</p>` : ''}
+              <p class="${getSub(task) ? 'mt-1' : 'mt-2'} text-[11px] font-medium text-slate-500 dark:text-slate-400">${describeManhour(task)}</p>
 
               <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80" onclick="event.stopPropagation()">
                 <div class="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500">
@@ -1392,6 +1488,7 @@
               <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${meta.badgeBg} whitespace-nowrap">
                 ${meta.emoji} ${escapeHtml(task.project)}
               </span>
+              ${getSub(task) ? `<span class="block mt-1.5 text-xs text-slate-500 dark:text-slate-400">${escapeHtml(getSub(task))}</span>` : ''}
             </td>
             <td class="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300">${getCategory(task) ? getCategory(task).label : '–'}</td>
             <td class="py-3.5 px-4 text-xs text-right font-semibold tabular-nums">${getHours(task) ? formatHours(getHours(task)) : '–'}</td>
@@ -1508,6 +1605,9 @@
         document.getElementById('taskStatus').value = 'To-Do';
       }
       renderCategoryOptions(editTask ? (editTask.category || '') : '');
+      // Tugasan baharu ikut projek dan subkategori yang sedang ditapis
+      if (!editTask && activeProjectFilter !== 'ALL') document.getElementById('taskProject').value = activeProjectFilter;
+      renderSubOptions(editTask ? getSub(editTask) : (activeSubFilter || ''));
       updateDateFields();
       document.getElementById('formImportLink').classList.toggle('hidden', Boolean(editTask));
 
@@ -1531,6 +1631,7 @@
       const date = document.getElementById('taskDate').value || endDate;
       const status = document.getElementById('taskStatus').value;
       const notes = document.getElementById('taskNotes').value.trim();
+      const subcategory = document.getElementById('taskSub').value;
       const checkedCategory = document.querySelector('input[name="taskCategory"]:checked');
       const category = checkedCategory ? checkedCategory.value : '';
       const hours = Number(document.getElementById('taskHours').value) || 0;
@@ -1543,7 +1644,7 @@
         const idx = tasks.findIndex(t => t.id === id);
         if (idx !== -1) {
           triggeredComplete = tasks[idx].status !== 'COMPLETE' && status === 'COMPLETE';
-          tasks[idx] = { ...tasks[idx], title, project, category, hours, date, endDate, status, notes };
+          tasks[idx] = { ...tasks[idx], title, project, subcategory, category, hours, date, endDate, status, notes };
         }
         showToast('Tugasan berjaya dikemas kini!', false);
       } else {
@@ -1551,6 +1652,7 @@
           id: 'task-' + Date.now(),
           title,
           project,
+          subcategory,
           category,
           hours,
           date,
@@ -1592,6 +1694,7 @@
             <span>📅 ${formatDateRange(task)}</span>
             <span class="font-semibold ${isDone ? 'text-emerald-500' : 'text-indigo-500'}">● ${task.status}</span>
           </div>
+          ${getSub(task) ? `<p class="text-xs text-slate-600 dark:text-slate-300">📂 ${escapeHtml(getSub(task))}</p>` : ''}
           <p class="text-xs text-slate-500 dark:text-slate-400">${describeManhour(task)}</p>
         </div>
 
@@ -1677,9 +1780,12 @@
 
     function resetToSampleData() {
       tasks = JSON.parse(JSON.stringify(SAMPLE_TASKS));
-      // Data contoh menggunakan projek asal, jadi pulihkan projek asal yang telah dipadam
-      hiddenDefaults = [];
-      customProjects = customProjects.filter(c => !DEFAULT_PROJECTS.some(p => p.id.toLowerCase() === c.id.toLowerCase()));
+      // Data contoh menggunakan projek asal, jadi pulihkan yang telah dipadam atau ditukar nama
+      cloneDefaultProjects().forEach(d => {
+        const existing = projectList.find(p => p.id.toLowerCase() === d.id.toLowerCase());
+        if (existing) existing.id = d.id;
+        else projectList.push(d);
+      });
       saveProjects();
       saveTasks();
       activeProjectFilter = 'ALL';
@@ -1691,16 +1797,55 @@
     // =========================================================================
     // 7. TAMBAH PROJEK
     // =========================================================================
-    function openProjectModal() {
-      document.getElementById('projectName').value = '';
+    function openProjectModal(projectId = null) {
+      const proj = projectId ? projectList.find(p => p.id === projectId) : null;
+      editingProjectId = proj ? proj.id : null;
+      document.getElementById('projectModalTitle').textContent = proj ? 'Edit Projek' : 'Tambah Projek';
+      document.getElementById('projectName').value = proj ? proj.id : '';
       setProjectError('');
-      newProjectEmoji = PROJECT_EMOJIS[0];
-      newProjectColor = Object.keys(PROJECT_COLORS)[customProjects.length % Object.keys(PROJECT_COLORS).length];
+      newProjectEmoji = proj ? proj.emoji : PROJECT_EMOJIS[0];
+      newProjectColor = proj ? proj.color : nextProjectColor();
+      subDraft = proj ? proj.subs.map(name => ({ orig: name, name })) : [];
       renderProjectPickers();
+      renderSubRows();
       const modal = document.getElementById('projectModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       document.getElementById('projectName').focus();
+    }
+
+    function renderSubRows() {
+      document.getElementById('subRows').innerHTML = subDraft.map((x, i) => `
+        <div class="flex items-center gap-2">
+          <span class="w-5 text-right text-xs tabular-nums text-slate-500 dark:text-slate-400">${i + 1}.</span>
+          <input type="text" maxlength="60" value="${escapeAttr(x.name)}" aria-label="Nama subkategori ${i + 1}"
+            oninput="subDraft[${i}].name = this.value; setProjectError('')"
+            onkeydown="if (event.key === 'Enter') { event.preventDefault(); addSubRow(); }"
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="button" onclick="removeSubRow(${i})" aria-label="Buang subkategori ${i + 1}" title="Buang" class="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      `).join('');
+      // Beritahu jika subkategori yang dibuang masih digunakan
+      const kept = subDraft.map(x => x.orig);
+      const affected = editingProjectId
+        ? tasks.filter(t => t.project === editingProjectId && getSub(t) && !kept.includes(getSub(t))).length
+        : 0;
+      const note = document.getElementById('subNote');
+      note.textContent = `${affected} tugasan akan menjadi tanpa subkategori selepas disimpan. Tugasan tidak dipadam.`;
+      note.classList.toggle('hidden', affected === 0);
+    }
+
+    function addSubRow() {
+      subDraft.push({ orig: null, name: '' });
+      renderSubRows();
+      document.querySelector('#subRows > div:last-child input').focus();
+    }
+
+    function removeSubRow(i) {
+      subDraft.splice(i, 1);
+      renderSubRows();
     }
 
     function closeProjectModal() {
@@ -1711,6 +1856,7 @@
 
     function setProjectError(msg) {
       const el = document.getElementById('projectError');
+      if (msg) el.parentElement.scrollIntoView({ block: 'nearest' });
       el.textContent = msg;
       el.classList.toggle('hidden', !msg);
     }
@@ -1738,14 +1884,34 @@
       const name = document.getElementById('projectName').value.trim().replace(/\s+/g, ' ');
       if (!name) return setProjectError('Sila isi nama projek.');
       const key = name.toLowerCase();
-      if (key === 'all' || PROJECTS.some(p => p.id.toLowerCase() === key)) {
+      if (key === 'all' || PROJECTS.some(p => p.id !== editingProjectId && p.id.toLowerCase() === key)) {
         return setProjectError('Nama ini sudah digunakan. Sila pilih nama lain.');
       }
-      customProjects.push({ id: name, emoji: newProjectEmoji, color: newProjectColor });
+      const draft = subDraft.map(x => ({ ...x, name: x.name.trim().replace(/\s+/g, ' ') })).filter(x => x.name);
+      const subs = draft.map(x => x.name);
+      if (new Set(subs.map(x => x.toLowerCase())).size !== subs.length) {
+        return setProjectError('Ada subkategori yang sama. Sila guna nama berbeza.');
+      }
+
+      const data = { id: name, emoji: newProjectEmoji, color: newProjectColor, subs };
+      const oldId = editingProjectId;
+      if (oldId) {
+        // Tugasan sedia ada ikut nama projek dan subkategori yang baharu
+        const renamed = new Map(draft.filter(x => x.orig).map(x => [x.orig, x.name]));
+        tasks = tasks.map(t => t.project === oldId
+          ? { ...t, project: name, subcategory: renamed.get(getSub(t)) || '' }
+          : t);
+        if (activeSubFilter) activeSubFilter = renamed.get(activeSubFilter) || null;
+        if (activeProjectFilter === oldId) activeProjectFilter = name;
+        projectList = projectList.map(p => p.id === oldId ? data : p);
+        saveTasks();
+      } else {
+        projectList.push(data);
+      }
       saveProjects();
       closeProjectModal();
       renderAll();
-      showToast(`Projek "${name}" ditambah!`);
+      showToast(oldId ? `Projek "${name}" dikemas kini.` : `Projek "${name}" ditambah!`);
     }
 
     // Padam projek: tugasan di dalamnya dipindahkan atau dipadam, ikut pilihan pengguna
@@ -1799,9 +1965,8 @@
 
       tasks = mode === 'delete'
         ? tasks.filter(t => t.project !== id)
-        : tasks.map(t => t.project === id ? { ...t, project: target } : t);
-      customProjects = customProjects.filter(p => p.id !== id);
-      if (DEFAULT_PROJECTS.some(p => p.id === id) && !hiddenDefaults.includes(id)) hiddenDefaults.push(id);
+        : tasks.map(t => t.project === id ? { ...t, project: target, subcategory: getSubs(target).includes(t.subcategory) ? t.subcategory : '' } : t);
+      projectList = projectList.filter(p => p.id !== id);
       if (activeProjectFilter === id) activeProjectFilter = 'ALL';
 
       saveTasks();
@@ -1816,13 +1981,15 @@
     // =========================================================================
     // 8. EXPORT EXCEL / CSV (ikut penapis projek semasa)
     // =========================================================================
-    const EXPORT_HEADERS = ['No.', 'Tugasan', 'Projek', 'Kategori Masa', 'Jam', 'Tarikh Mula', 'Tarikh Tamat', 'Status', 'Nota'];
+    const EXPORT_HEADERS = ['No.', 'Tugasan', 'Projek', 'Subkategori', 'Kategori Masa', 'Jam', 'Tarikh Mula', 'Tarikh Tamat', 'Status', 'Nota'];
 
     function toggleExportMenu(force) {
       const menu = document.getElementById('exportMenu');
       const open = force !== undefined ? force : menu.classList.contains('hidden');
       if (open) {
-        const scope = activeProjectFilter === 'ALL' ? 'Semua projek' : activeProjectFilter;
+        const scope = activeProjectFilter === 'ALL'
+          ? 'Semua projek'
+          : activeProjectFilter + (activeSubFilter === null ? '' : ` › ${activeSubFilter || 'Tiada subkategori'}`);
         document.getElementById('exportScope').textContent = `${scope} · ${getFilteredTasks().length} tugasan`;
       }
       menu.classList.toggle('hidden', !open);
@@ -1853,7 +2020,7 @@
       const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
       const scope = activeProjectFilter === 'ALL'
         ? ''
-        : '_' + activeProjectFilter.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+        : '_' + [activeProjectFilter, activeSubFilter].filter(Boolean).join(' ').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
       const blob = format === 'xlsx' ? buildXlsx(rows) : buildCsv(rows);
       downloadBlob(blob, `Tugasan-2027${scope}_${stamp}.${format}`);
       showToast(`${rows.length} tugasan dieksport ke ${format === 'xlsx' ? 'Excel' : 'CSV'}.`);
@@ -1876,7 +2043,7 @@
         if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
         return `"${text.replace(/"/g, '""')}"`;
       };
-      const lines = [EXPORT_HEADERS, ...rows.map((t, i) => [i + 1, t.title, t.project, getCategory(t)?.label, getHours(t), t.date, t.endDate, t.status, t.notes])];
+      const lines = [EXPORT_HEADERS, ...rows.map((t, i) => [i + 1, t.title, t.project, getSub(t), getCategory(t)?.label, getHours(t), t.date, t.endDate, t.status, t.notes])];
       // BOM supaya Excel memaparkan simbol seperti • dan → dengan betul
       return new Blob(['\uFEFF' + lines.map(l => l.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     }
@@ -1894,25 +2061,25 @@
         const serial = Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) + 25569;
         return `<c r="${ref}" s="3"><v>${serial}</v></c>`;
       };
-      const header = `<row r="1">${EXPORT_HEADERS.map((h, i) => text('ABCDEFGHI'[i] + '1', h, 1)).join('')}</row>`;
+      const header = `<row r="1">${EXPORT_HEADERS.map((h, i) => text('ABCDEFGHIJ'[i] + '1', h, 1)).join('')}</row>`;
       const body = rows.map((t, i) => {
         const n = i + 2;
-        return `<row r="${n}"><c r="A${n}" s="2"><v>${i + 1}</v></c>${text('B' + n, t.title, 2)}${text('C' + n, t.project, 2)}${text('D' + n, getCategory(t)?.label, 2)}<c r="E${n}" s="2"><v>${getHours(t)}</v></c>${dateCell('F' + n, t.date)}${dateCell('G' + n, t.endDate)}${text('H' + n, t.status, 2)}${text('I' + n, t.notes, 2)}</row>`;
+        return `<row r="${n}"><c r="A${n}" s="2"><v>${i + 1}</v></c>${text('B' + n, t.title, 2)}${text('C' + n, t.project, 2)}${text('D' + n, getSub(t), 2)}${text('E' + n, getCategory(t)?.label, 2)}<c r="F${n}" s="2"><v>${getHours(t)}</v></c>${dateCell('G' + n, t.date)}${dateCell('H' + n, t.endDate)}${text('I' + n, t.status, 2)}${text('J' + n, t.notes, 2)}</row>`;
       }).join('');
       const last = rows.length + 1;
       const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
       const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
       const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
       const pkg = 'http://schemas.openxmlformats.org/package/2006';
-      const widths = [6, 48, 26, 26, 9, 14, 14, 14, 70];
+      const widths = [6, 48, 26, 30, 26, 9, 14, 14, 14, 70];
 
       return zipStore({
         '[Content_Types].xml': `${xml}<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
         '_rels/.rels': `${xml}<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-        'xl/workbook.xml': `${xml}<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="Tugasan" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Tugasan!$A$1:$I$${last}</definedName></definedNames></workbook>`,
+        'xl/workbook.xml': `${xml}<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="Tugasan" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Tugasan!$A$1:$J$${last}</definedName></definedNames></workbook>`,
         'xl/_rels/workbook.xml.rels': `${xml}<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
         'xl/styles.xml': `${xml}<styleSheet xmlns="${main}"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF4F46E5"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
-        'xl/worksheets/sheet1.xml': `${xml}<worksheet xmlns="${main}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${header}${body}</sheetData><autoFilter ref="A1:I${last}"/></worksheet>`
+        'xl/worksheets/sheet1.xml': `${xml}<worksheet xmlns="${main}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${header}${body}</sheetData><autoFilter ref="A1:J${last}"/></worksheet>`
       }, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
 
@@ -1962,6 +2129,7 @@
     const IMPORT_COLUMNS = {
       title: ['tugasan', 'nama tugasan', 'tugas', 'nama tugas', 'perkara', 'aktiviti', 'task', 'task name', 'title'],
       project: ['projek', 'nama projek', 'projek kategori', 'project'],
+      subcategory: ['subkategori', 'sub kategori', 'subcategory', 'sub category', 'subprojek', 'sub projek'],
       category: ['kategori masa', 'kategori masa bekerja', 'kategori', 'jenis tugas', 'category'],
       hours: ['jam', 'jam digunakan', 'jam digunakan manhour', 'jam bekerja', 'jam bekerja manhour', 'manhour', 'manhours', 'jumlah jam', 'hours'],
       date: ['tarikh mula', 'tarikh', 'mula', 'start date', 'start', 'date'],
@@ -1970,7 +2138,7 @@
       notes: ['nota', 'nota terperinci', 'catatan', 'notes', 'note', 'remarks']
     };
     const IMPORT_MONTHS = { jan: 1, feb: 2, mac: 3, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, ogo: 8, ogos: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dis: 12, dec: 12 };
-    let importData = null; // { items, newProjects }
+    let importData = null; // { items, newProjects, newSubs }
 
     function openImportModal() {
       resetImportView();
@@ -2190,6 +2358,7 @@
 
       const projectByName = new Map(PROJECTS.map(p => [p.id.toLowerCase(), p.id]));
       const newProjects = [];
+      const newSubs = []; // { project, name }
       const available = new Map();
       tasks.forEach(t => {
         const key = taskKey(t.title, t.project, t.date);
@@ -2221,6 +2390,14 @@
         }
         values.project = projectByName.get(project.toLowerCase());
 
+        const sub = str('subcategory').replace(/\s+/g, ' ').slice(0, 60);
+        if (sub) {
+          const same = x => x.toLowerCase() === sub.toLowerCase();
+          const pending = newSubs.find(x => x.project === values.project && same(x.name));
+          values.subcategory = getSubs(values.project).find(same) || (pending && pending.name) || sub;
+          if (!pending && !getSubs(values.project).some(same)) newSubs.push({ project: values.project, name: sub });
+        }
+
         const read = (field, label, parse) => {
           if (!str(field)) return;
           const parsed = parse(raw(field));
@@ -2246,7 +2423,7 @@
         items.push({ line, values, warnings, matchId: matches && matches.length ? matches.shift() : null });
       });
       if (!items.some(x => !x.skip)) throw new Error('Tiada tugasan dijumpai dalam fail ini.');
-      return { items, newProjects };
+      return { items, newProjects, newSubs };
     }
 
     function renderImportPreview() {
@@ -2258,6 +2435,7 @@
         <p class="text-sm">
           <strong>${valid.length} tugasan</strong> dijumpai: ${valid.length - matched} baharu${matched ? `, ${matched} sudah ada dalam dashboard` : ''}.
           ${importData.newProjects.length ? `Projek baharu akan ditambah: <strong>${importData.newProjects.map(escapeHtml).join(', ')}</strong>.` : ''}
+          ${importData.newSubs.length ? `Subkategori baharu akan ditambah: <strong>${importData.newSubs.map(x => escapeHtml(`${x.project} › ${x.name}`)).join(', ')}</strong>.` : ''}
         </p>
         ${matched ? `
           <fieldset class="text-sm space-y-2">
@@ -2279,7 +2457,7 @@
               ${valid.slice(0, 50).map(({ values: v }) => `
                 <tr>
                   <td class="py-2 px-3 font-medium min-w-[160px]">${escapeHtml(v.title)}</td>
-                  <td class="py-2 px-3">${escapeHtml(v.project)}</td>
+                  <td class="py-2 px-3">${escapeHtml(v.project)}${v.subcategory ? `<span class="block text-slate-500 dark:text-slate-400">${escapeHtml(v.subcategory)}</span>` : ''}</td>
                   <td class="py-2 px-3">${getCategory(v) ? getCategory(v).label : '–'}</td>
                   <td class="py-2 px-3 tabular-nums">${v.hours ? formatHours(v.hours) : '–'}</td>
                   <td class="py-2 px-3 whitespace-nowrap">${formatDateRange(v)}</td>
@@ -2313,10 +2491,12 @@
       if (items.length === 0) return;
 
       const used = new Set(items.map(x => x.values.project));
-      const colors = Object.keys(PROJECT_COLORS);
       importData.newProjects.filter(p => used.has(p)).forEach(id => {
-        customProjects.push({ id, emoji: '📁', color: colors[customProjects.length % colors.length] });
+        projectList.push({ id, emoji: '📁', color: nextProjectColor(), subs: [] });
       });
+      importData.newSubs
+        .filter(x => items.some(({ values: v }) => v.project === x.project && v.subcategory === x.name))
+        .forEach(x => projectList.find(p => p.id === x.project).subs.push(x.name));
 
       const stamp = Date.now();
       const added = [];
@@ -2329,7 +2509,7 @@
           tasks[idx] = merged;
           updated++;
         } else {
-          added.push({ id: `task-${stamp}-${i}`, category: '', hours: 0, date: '', endDate: '', status: 'To-Do', notes: '', ...values });
+          added.push({ id: `task-${stamp}-${i}`, subcategory: '', category: '', hours: 0, date: '', endDate: '', status: 'To-Do', notes: '', ...values });
         }
       });
       tasks = [...added, ...tasks];
